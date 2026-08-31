@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVP Watch — Respawn Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --parchment: #EDE3C7;
+    --parchment-light: #F5EEDA;
+    --ink: #3B2A1E;
+    --ink-soft: #6B5842;
+    --gold: #B8892E;
+    --gold-dark: #8C6821;
+    --blood: #8B2E2E;
+    --blood-dark: #6B2020;
+    --sage: #3F5D4E;
+    --sage-light: #E4EBE3;
+    --blood-light: #F4E2E0;
+    --gold-light: #F7EAD2;
+    --line: rgba(59,42,30,0.18);
+    --shadow: rgba(59,42,30,0.16);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: var(--parchment);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(184,137,46,0.10), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(59,42,30,0.06), transparent 55%);
+    font-family:'Lora', serif;
+    color: var(--ink);
+    padding: 36px 20px 60px;
+    min-height:100vh;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+
+  header{margin-bottom:22px;border-bottom:2px solid var(--gold);padding-bottom:16px;}
+  header h1{
+    font-family:'Cinzel', serif;
+    font-weight:600;
+    font-size:28px;
+    letter-spacing:0.5px;
+    margin:0 0 6px;
+    color: var(--ink);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  header p{margin:0;color:var(--ink-soft);font-size:14.5px;}
+
+  .syncbadge{
+    font-family:'Lora',serif;
+    font-size:11px;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:20px;
+    letter-spacing:0.3px;
+  }
+  .syncbadge.ok{background:var(--sage-light);color:var(--sage);border:1px solid var(--sage);}
+  .syncbadge.syncing{background:var(--gold-light);color:var(--gold-dark);border:1px solid var(--gold);}
+  .syncbadge.off{background:var(--blood-light);color:var(--blood);border:1px solid var(--blood);}
+
+  .setupwarn{
+    background: var(--blood-light);
+    border:1px solid var(--blood);
+    border-radius:6px;
+    padding:14px 16px;
+    margin-bottom:20px;
+    font-size:13.5px;
+    color: var(--blood-dark);
+  }
+  .setupwarn code{background:rgba(0,0,0,0.06);padding:1px 5px;border-radius:3px;}
+
+  .board{
+    background: var(--parchment-light);
+    border:1px solid var(--line);
+    border-radius:6px;
+    box-shadow: 0 2px 10px var(--shadow);
+    padding: 22px 22px 8px;
+    margin-bottom: 24px;
+  }
+  .board h2{
+    font-family:'Cinzel', serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 16px;
+    color: var(--gold-dark);
+  }
+
+  form{display:grid;grid-template-columns: 1.5fr 1.2fr 0.9fr auto;gap:10px;align-items:end;margin-bottom:14px;}
+  @media (max-width: 600px){ form{grid-template-columns: 1fr 1fr;} }
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:4px;}
+  .field input{
+    width:100%;
+    font-family:'Lora',serif;
+    font-size:14px;
+    padding:8px 9px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field input:focus{outline:2px solid var(--gold);outline-offset:0;}
+  .hint{font-size:12px;color:var(--ink-soft);margin:-6px 0 14px;}
+  button{
+    font-family:'Lora',serif;
+    cursor:pointer;
+    border-radius:4px;
+    border:1px solid var(--gold-dark);
+    background: var(--gold);
+    color:#fff;
+    padding:9px 16px;
+    font-size:14px;
+    font-weight:500;
+    transition: background 0.15s;
+  }
+  button:hover{background:var(--gold-dark);}
+  button.ghost{
+    background:transparent;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+    font-size:12.5px;
+    padding:6px 11px;
+  }
+  button.ghost:hover{background:rgba(59,42,30,0.06);border-color:var(--ink-soft);}
+  button.danger{background:transparent;border:1px solid var(--blood);color:var(--blood);font-size:12.5px;padding:6px 11px;}
+  button.danger:hover{background:var(--blood-light);}
+
+  .empty{
+    text-align:center;
+    padding:36px 10px 30px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+
+  .ticket{
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:16px 18px;
+    margin-bottom:14px;
+    background:#fff;
+    display:grid;
+    grid-template-columns: 56px 1fr auto;
+    gap:16px;
+    align-items:center;
+  }
+  .crest{
+    width:56px;
+    height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:50%;
+    border:1.5px solid var(--line);
+    background: var(--sage-light);
+    flex-shrink:0;
+  }
+  .crest svg{width:30px;height:30px;}
+  .crest.waiting{background:var(--sage-light);border-color:var(--sage);}
+  .crest.waiting svg{fill:var(--sage);animation:breathe 3.6s ease-in-out infinite;}
+  .crest.soon{background:var(--gold-light);border-color:var(--gold);}
+  .crest.soon svg{fill:var(--gold-dark);animation:breathe 1.4s ease-in-out infinite;}
+  .crest.up{background:var(--blood-light);border-color:var(--blood);}
+  .crest.up svg{fill:var(--blood);animation:shake 0.6s ease-in-out infinite;}
+  .crest.unset{background:#f0f0ec;border-color:#ccc;}
+  .crest.unset svg{fill:#aaa;}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:0.85;}50%{transform:scale(1.12);opacity:1;}}
+  @keyframes shake{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg);}}
+  .ticket .info h3{
+    font-family:'Cinzel', serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 3px;
+  }
+  .ticket .map{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;}
+  .ticket .countdown{font-size:18px;font-weight:600;margin-top:6px;}
+  .ticket .subtime{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .ticket .killedby{font-size:11.5px;color:var(--ink-soft);margin-top:2px;font-style:italic;}
+  .ticket .actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end;justify-content:space-between;}
+  .stamp{
+    font-family:'Cinzel', serif;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    padding:5px 10px;
+    border-radius:3px;
+    display:inline-block;
+    white-space:nowrap;
+  }
+  .stamp.waiting{background:var(--sage-light);color:var(--sage);border:1px solid var(--sage);}
+  .stamp.soon{background:var(--gold-light);color:var(--gold-dark);border:1px solid var(--gold);animation:pulse 2s infinite;}
+  .stamp.up{background:var(--blood-light);color:var(--blood);border:1px solid var(--blood);transform:rotate(-2deg);}
+  .stamp.unset{background:#eee;color:#888;border:1px solid #ccc;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.62;}}
+
+  .btnrow{display:flex;gap:6px;}
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:10px;font-style:italic;}
+  @media (max-width: 480px){
+    .ticket{grid-template-columns: 44px 1fr; grid-template-rows: auto auto;}
+    .ticket .actions{grid-column: 1 / -1; flex-direction:row; align-items:center; justify-content:space-between; margin-top:6px;}
+    .crest{width:44px;height:44px;}
+    .crest svg{width:24px;height:24px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MVP Watch <span id="syncBadge" class="syncbadge off">Offline</span></h1>
+    <p>Track boss kills and see exactly when each one respawns — synced across your party.</p>
+  </header>
+
+  <div id="setupWarn" class="setupwarn" style="display:none;">
+    Sync isn't configured yet. Open this file and set <code>JSONBIN_ID</code> and <code>JSONBIN_KEY</code>
+    near the top of the script to your own JSONBin.io bin, then re-upload. Until then this only saves to your own browser.
+  </div>
+
+  <div class="board">
+    <h2>Add a boss</h2>
+    <form id="addForm">
+      <div class="field">
+        <label for="fName">Boss name</label>
+        <input type="text" id="fName" placeholder="e.g. Baphomet" required>
+      </div>
+      <div class="field">
+        <label for="fMap">Map / location</label>
+        <input type="text" id="fMap" placeholder="e.g. Sphinx 5F">
+      </div>
+      <div class="field">
+        <label for="fHours">Respawn time (hrs)</label>
+        <input type="number" id="fHours" min="0" step="0.1" placeholder="4" required>
+      </div>
+      <button type="submit">Add boss</button>
+    </form>
+    <div class="hint">Enter the exact respawn time for your server. You can log the kill now or later.</div>
+  </div>
+
+  <div id="list"></div>
+  <footer>Times are calculated from the moment a kill is marked, using each device's clock.</footer>
+</div>
+
+<script>
+// ====== SYNC CONFIG — fill these in from your JSONBin.io account ======
+const JSONBIN_ID  = '6a95427eda38895dfe256ae4';
+const JSONBIN_KEY = '$2a$10$wlPXpGuCYTs28S.js37JxOfs5taYlJmTVIRJTVLu7HzPCH8gU2tj.';
+// =========================================================================
+
+const LOCAL_KEY = 'mvp-tracker-bosses';
+const SYNC_CONFIGURED = JSONBIN_ID !== 'YOUR_BIN_ID_HERE' && JSONBIN_KEY !== 'YOUR_MASTER_KEY_HERE';
+const POLL_MS = 6000;
+
+let bosses = [];
+let lastRemoteJSON = null;
+let pushTimer = null;
+
+function uid(){ return 'b' + Date.now() + Math.floor(Math.random()*1000); }
+
+function fmtDuration(ms){
+  const neg = ms < 0;
+  ms = Math.abs(ms);
+  const totalMin = Math.floor(ms/60000);
+  const h = Math.floor(totalMin/60);
+  const m = totalMin % 60;
+  const s = Math.floor((ms%60000)/1000);
+  let str = h>0 ? (h+'h '+m+'m') : (m+'m '+s+'s');
+  return (neg?'-':'') + str;
+}
+
+function computeStatus(boss){
+  if(!boss.killedAt) return {state:'unset', label:'No kill logged'};
+  const now = Date.now();
+  const respawnAt = boss.killedAt + boss.hours*3600000;
+  const remaining = respawnAt - now;
+  if(remaining > 15*60000) return {state:'waiting', label:'Waiting', respawnAt, remaining};
+  if(remaining > 0) return {state:'soon', label:'Spawning soon', respawnAt, remaining};
+  return {state:'up', label:'Should be up', respawnAt, remaining};
+}
+
+function setSyncBadge(state){
+  const el = document.getElementById('syncBadge');
+  if(!SYNC_CONFIGURED){ el.className='syncbadge off'; el.textContent='Not synced'; return; }
+  if(state==='ok'){ el.className='syncbadge ok'; el.textContent='Synced'; }
+  else if(state==='syncing'){ el.className='syncbadge syncing'; el.textContent='Syncing…'; }
+  else { el.className='syncbadge off'; el.textContent='Offline'; }
+}
+
+function render(){
+  const list = document.getElementById('list');
+  document.getElementById('setupWarn').style.display = SYNC_CONFIGURED ? 'none' : 'block';
+
+  if(bosses.length === 0){
+    list.innerHTML = '<div class="board"><div class="empty">No bosses tracked yet. Add one above after your next kill.</div></div>';
+    return;
+  }
+  const sorted = [...bosses].sort((a,b)=>{
+    const sa = computeStatus(a), sb = computeStatus(b);
+    const rank = {up:0, soon:1, waiting:2, unset:3};
+    if(rank[sa.state] !== rank[sb.state]) return rank[sa.state]-rank[sb.state];
+    return (sa.respawnAt||Infinity) - (sb.respawnAt||Infinity);
+  });
+
+  list.innerHTML = sorted.map(boss=>{
+    const st = computeStatus(boss);
+    let countdown, subtime;
+    if(st.state === 'unset'){
+      countdown = 'Not started';
+      subtime = 'Log a kill to start the timer';
+    } else if(st.state === 'up'){
+      countdown = 'Up now';
+      subtime = 'Respawned ' + fmtDuration(st.remaining) + ' ago';
+    } else {
+      countdown = fmtDuration(st.remaining);
+      subtime = 'Respawns at ' + new Date(st.respawnAt).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    }
+    const skullSvg = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C7.03 2 3 6.03 3 11c0 3.13 1.6 5.88 4 7.48V21a1 1 0 0 0 1 1h2v-2h1v2h2v-2h1v2h2a1 1 0 0 0 1-1v-2.52c2.4-1.6 4-4.35 4-7.48 0-4.97-4.03-9-9-9zm-3.5 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm7 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM12 17l-1.2-1.6h2.4L12 17z"/></svg>';
+    return `
+    <div class="ticket" data-id="${boss.id}">
+      <div class="crest ${st.state}">${skullSvg}</div>
+      <div class="info">
+        <h3>${escapeHtml(boss.name)}</h3>
+        <div class="map">${escapeHtml(boss.map || 'Location not set')} &middot; ${boss.hours}h respawn</div>
+        <div class="countdown">${countdown}</div>
+        <div class="subtime">${subtime}</div>
+      </div>
+      <div class="actions">
+        <span class="stamp ${st.state}">${st.label}</span>
+        <div class="btnrow">
+          <button class="ghost" data-action="kill" data-id="${boss.id}">Mark killed now</button>
+        </div>
+        <div class="btnrow">
+          <button class="danger" data-action="remove" data-id="${boss.id}">Remove</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+function saveLocal(){
+  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(bosses)); }catch(e){}
+}
+
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(LOCAL_KEY);
+    bosses = raw ? JSON.parse(raw) : [];
+  }catch(e){ bosses = []; }
+}
+
+// ---- Remote sync (JSONBin.io) ----
+async function pullRemote(){
+  if(!SYNC_CONFIGURED) return;
+  setSyncBadge('syncing');
+  try{
+    const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_ID + '/latest', {
+      headers: { 'X-Master-Key': JSONBIN_KEY, 'X-Bin-Meta': 'false' }
+    });
+    if(!res.ok) throw new Error('bad status ' + res.status);
+    const data = await res.json();
+    const remoteJSON = JSON.stringify(data.bosses || []);
+    if(remoteJSON !== lastRemoteJSON){
+      bosses = data.bosses || [];
+      lastRemoteJSON = remoteJSON;
+      saveLocal();
+      render();
+    }
+    setSyncBadge('ok');
+  }catch(e){
+    console.error('pull failed', e);
+    setSyncBadge('off');
+  }
+}
+
+async function pushRemote(){
+  if(!SYNC_CONFIGURED) return;
+  setSyncBadge('syncing');
+  try{
+    const res = await fetch('https://api.jsonbin.io/v3/b/' + JSONBIN_ID, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_KEY },
+      body: JSON.stringify({ bosses })
+    });
+    if(!res.ok) throw new Error('bad status ' + res.status);
+    lastRemoteJSON = JSON.stringify(bosses);
+    setSyncBadge('ok');
+  }catch(e){
+    console.error('push failed', e);
+    setSyncBadge('off');
+  }
+}
+
+function queuePush(){
+  saveLocal();
+  render();
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushRemote, 400);
+}
+
+document.getElementById('addForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('fName').value.trim();
+  const map = document.getElementById('fMap').value.trim();
+  const hours = parseFloat(document.getElementById('fHours').value);
+  if(!name || isNaN(hours) || hours <= 0){
+    alert('Enter a boss name and a valid respawn time in hours.');
+    return;
+  }
+  bosses.push({id: uid(), name, map, hours, killedAt: null});
+  queuePush();
+  e.target.reset();
+});
+
+document.getElementById('list').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.getAttribute('data-id');
+  const action = btn.getAttribute('data-action');
+  const boss = bosses.find(b=>b.id===id);
+  if(!boss) return;
+  if(action === 'kill'){
+    boss.killedAt = Date.now();
+    queuePush();
+  } else if(action === 'remove'){
+    if(confirm('Remove ' + boss.name + ' from the tracker?')){
+      bosses = bosses.filter(b=>b.id!==id);
+      queuePush();
+    }
+  }
+});
+
+// ---- init ----
+loadLocal();
+render();
+if(SYNC_CONFIGURED){
+  pullRemote().then(()=>{
+    setInterval(pullRemote, POLL_MS);
+  });
+} else {
+  setSyncBadge('off');
+}
+setInterval(render, 1000);
+</script>
+</body>
+</html>
